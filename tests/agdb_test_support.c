@@ -278,6 +278,22 @@ int agdb_test_check_file_signature(
 	libcerror_error_free(
 	 &error );
 
+	result = libagdb_check_file_signature(
+	          "agdb_test_nonexistent_file.agdb",
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	if( source != NULL )
 	{
 #if defined( HAVE_AGDB_TEST_MEMORY )
@@ -388,6 +404,22 @@ int agdb_test_check_file_signature_wide(
 
 	result = libagdb_check_file_signature_wide(
 	          L"",
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_check_file_signature_wide(
+	          L"agdb_test_nonexistent_file.agdb",
 	          &error );
 
 	AGDB_TEST_ASSERT_EQUAL_INT(
@@ -696,6 +728,175 @@ int agdb_test_check_file_signature_file_io_handle(
 	 "error",
 	 error );
 
+	/* Test check file signature for all supported compressed and uncompressed signatures
+	 */
+	{
+		uint8_t signatures[ 7 ][ 8 ] = {
+			{ 'M', 'E', 'M', 'O', 0x08, 0x00, 0x00, 0x00 },
+			{ 'M', 'E', 'M', '0', 0x08, 0x00, 0x00, 0x00 },
+			{ 'M', 'E', 'M', 0xb0, 0x08, 0x00, 0x00, 0x00 },
+			{ 'M', 'A', 'M', 0x84, 0x08, 0x00, 0x00, 0x00 },
+			{ 0x05, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00 },
+			{ 0x0e, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00 },
+			{ 0x0f, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00 } };
+		uint8_t mismatch_sig[ 16 ] = {
+			0x0e, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00,
+			0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+		int sig_index = 0;
+
+		for( sig_index = 0;
+		     sig_index < 7;
+		     sig_index++ )
+		{
+			result = agdb_test_open_file_io_handle(
+			          &file_io_handle,
+			          signatures[ sig_index ],
+			          8,
+			          &error );
+
+			AGDB_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			result = libagdb_check_file_signature_file_io_handle(
+			          file_io_handle,
+			          &error );
+
+			AGDB_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			AGDB_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			result = agdb_test_close_file_io_handle(
+			          &file_io_handle,
+			          &error );
+
+			AGDB_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 0 );
+		}
+		/* Test uncompressed signature with mismatching file size -> returns 0
+		 */
+		result = agdb_test_open_file_io_handle(
+		          &file_io_handle,
+		          mismatch_sig,
+		          16,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libagdb_check_file_signature_file_io_handle(
+		          file_io_handle,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
+		AGDB_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = agdb_test_close_file_io_handle(
+		          &file_io_handle,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
+		/* Test unopened memory range handle (covers internal open & close)
+		 */
+		result = libbfio_memory_range_initialize(
+		          &file_io_handle,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libbfio_memory_range_set(
+		          file_io_handle,
+		          signatures[ 0 ],
+		          8,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libagdb_check_file_signature_file_io_handle(
+		          file_io_handle,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		AGDB_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libbfio_handle_free(
+		          &file_io_handle,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		/* Test unopened file handle with no filename (open fails)
+		 */
+		result = libbfio_file_initialize(
+		          &file_io_handle,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libagdb_check_file_signature_file_io_handle(
+		          file_io_handle,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		AGDB_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		result = libbfio_handle_free(
+		          &file_io_handle,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+
 	return( 1 );
 
 on_error:
@@ -727,6 +928,7 @@ int main(
 {
 	system_character_t *source = NULL;
 	system_integer_t option    = 0;
+	int created_temp_file      = 0;
 
 	while( ( option = agdb_test_getopt(
 	                   argc,
@@ -748,6 +950,30 @@ int main(
 	if( optind < argc )
 	{
 		source = argv[ optind ];
+	}
+	else
+	{
+		FILE *temp_file        = NULL;
+		uint8_t temp_data[ 8 ] = { 'M', 'E', 'M', 'O', 0x08, 0x00, 0x00, 0x00 };
+
+		temp_file = fopen(
+		             "agdb_test_support_temp.agdb",
+		             "wb" );
+
+		if( temp_file != NULL )
+		{
+			if( fwrite(
+			     temp_data,
+			     1,
+			     8,
+			     temp_file ) == 8 )
+			{
+				source            = _SYSTEM_STRING( "agdb_test_support_temp.agdb" );
+				created_temp_file = 1;
+			}
+			fclose(
+			 temp_file );
+		}
 	}
 	AGDB_TEST_RUN(
 	 "libagdb_get_version",
@@ -788,9 +1014,19 @@ int main(
 
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
 
+	if( created_temp_file != 0 )
+	{
+		remove(
+		 "agdb_test_support_temp.agdb" );
+	}
 	return( EXIT_SUCCESS );
 
 on_error:
+	if( created_temp_file != 0 )
+	{
+		remove(
+		 "agdb_test_support_temp.agdb" );
+	}
 	return( EXIT_FAILURE );
 }
 

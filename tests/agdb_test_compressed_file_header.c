@@ -20,7 +20,9 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -36,6 +38,7 @@
 #include "agdb_test_unused.h"
 
 #include "../libagdb/libagdb_compressed_file_header.h"
+#include "../libagdb/libagdb_definitions.h"
 
 #if defined( __GNUC__ ) && !defined( LIBAGDB_DLL_IMPORT )
 
@@ -272,6 +275,648 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libagdb_compressed_file_header_read_data function
+ * Returns 1 if successful or 0 if not
+ */
+int agdb_test_compressed_file_header_read_data(
+     void )
+{
+	uint8_t vista_data[ 12 ]        = { 'M', 'E', 'M', 'O', 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+	uint8_t win7_data[ 12 ]         = { 'M', 'E', 'M', '0', 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+	uint8_t win8_0_data[ 12 ]       = { 'M', 'E', 'M', 0xb0, 0x00, 0x30, 0x00, 0x00, 0x11, 0x22, 0x33, 0x44 };
+	uint8_t win8_1_data[ 12 ]       = { 'M', 'A', 'M', 0x84, 0x00, 0x40, 0x00, 0x00, 0x55, 0x66, 0x77, 0x88 };
+	uint8_t uncompressed_data[ 12 ] = { 0x0e, 0x00, 0x00, 0x00, 0x90, 0x00, 0x00, 0x00, 0x50, 0x00, 0x00, 0x00 };
+	uint8_t unknown_sig_data[ 12 ]  = { 0x99, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+
+	libagdb_compressed_file_header_t *compressed_file_header = NULL;
+	libcerror_error_t *error                                 = NULL;
+	int result                                               = 0;
+
+	/* Initialize test
+	 */
+	result = libagdb_compressed_file_header_initialize(
+	          &compressed_file_header,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "compressed_file_header",
+	 compressed_file_header );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases: Vista, Win7, Win8.0, Win8.1, Uncompressed (0x0e, 0x05, 0x0f, matching file_size)
+	 */
+	result = libagdb_compressed_file_header_read_data(
+	          compressed_file_header,
+	          vista_data,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_EQUAL_UINT8(
+	 "compressed_file_header->file_type",
+	 compressed_file_header->file_type,
+	 (uint8_t) LIBAGDB_FILE_TYPE_COMPRESSED_VISTA );
+
+	AGDB_TEST_ASSERT_EQUAL_UINT32(
+	 "compressed_file_header->uncompressed_block_size",
+	 compressed_file_header->uncompressed_block_size,
+	 (uint32_t) 4096 );
+
+	AGDB_TEST_ASSERT_EQUAL_UINT32(
+	 "compressed_file_header->uncompressed_data_size",
+	 compressed_file_header->uncompressed_data_size,
+	 (uint32_t) 0x1000UL );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libagdb_compressed_file_header_read_data(
+	          compressed_file_header,
+	          win7_data,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_EQUAL_UINT8(
+	 "compressed_file_header->file_type",
+	 compressed_file_header->file_type,
+	 (uint8_t) LIBAGDB_FILE_TYPE_COMPRESSED_WINDOWS7 );
+
+	AGDB_TEST_ASSERT_EQUAL_UINT32(
+	 "compressed_file_header->uncompressed_block_size",
+	 compressed_file_header->uncompressed_block_size,
+	 (uint32_t) 65536 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libagdb_compressed_file_header_read_data(
+	          compressed_file_header,
+	          win8_0_data,
+	          12,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_EQUAL_UINT8(
+	 "compressed_file_header->file_type",
+	 compressed_file_header->file_type,
+	 (uint8_t) LIBAGDB_FILE_TYPE_COMPRESSED_WINDOWS8_0 );
+
+	AGDB_TEST_ASSERT_EQUAL_UINT32(
+	 "compressed_file_header->uncompressed_block_size",
+	 compressed_file_header->uncompressed_block_size,
+	 (uint32_t) 65536 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libagdb_compressed_file_header_read_data(
+	          compressed_file_header,
+	          win8_1_data,
+	          12,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_EQUAL_UINT8(
+	 "compressed_file_header->file_type",
+	 compressed_file_header->file_type,
+	 (uint8_t) LIBAGDB_FILE_TYPE_COMPRESSED_WINDOWS8_1 );
+
+	AGDB_TEST_ASSERT_EQUAL_UINT32(
+	 "compressed_file_header->uncompressed_block_size",
+	 compressed_file_header->uncompressed_block_size,
+	 (uint32_t) 1441792 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libagdb_compressed_file_header_read_data(
+	          compressed_file_header,
+	          uncompressed_data,
+	          12,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_EQUAL_UINT8(
+	 "compressed_file_header->file_type",
+	 compressed_file_header->file_type,
+	 (uint8_t) LIBAGDB_FILE_TYPE_UNCOMPRESSED );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	uncompressed_data[ 0 ] = 0x05;
+
+	result = libagdb_compressed_file_header_read_data(
+	          compressed_file_header,
+	          uncompressed_data,
+	          12,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	uncompressed_data[ 0 ] = 0x0f;
+
+	result = libagdb_compressed_file_header_read_data(
+	          compressed_file_header,
+	          uncompressed_data,
+	          12,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	compressed_file_header->file_size = 0x40;
+
+	result = libagdb_compressed_file_header_read_data(
+	          compressed_file_header,
+	          unknown_sig_data,
+	          12,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libagdb_compressed_file_header_read_data(
+	          NULL,
+	          vista_data,
+	          12,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_compressed_file_header_read_data(
+	          compressed_file_header,
+	          NULL,
+	          12,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_compressed_file_header_read_data(
+	          compressed_file_header,
+	          vista_data,
+	          7,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_compressed_file_header_read_data(
+	          compressed_file_header,
+	          vista_data,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test invalid signature with mismatching file size
+	 */
+	compressed_file_header->file_size = 0x80;
+
+	result = libagdb_compressed_file_header_read_data(
+	          compressed_file_header,
+	          unknown_sig_data,
+	          12,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test Win8.0 and Win8.1 with data_size < 12
+	 */
+	result = libagdb_compressed_file_header_read_data(
+	          compressed_file_header,
+	          win8_0_data,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_compressed_file_header_read_data(
+	          compressed_file_header,
+	          win8_1_data,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libagdb_compressed_file_header_free(
+	          &compressed_file_header,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "compressed_file_header",
+	 compressed_file_header );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( compressed_file_header != NULL )
+	{
+		libagdb_compressed_file_header_free(
+		 &compressed_file_header,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libagdb_compressed_file_header_read_file_io_handle function
+ * Returns 1 if successful or 0 if not
+ */
+int agdb_test_compressed_file_header_read_file_io_handle(
+     void )
+{
+	uint8_t valid_data[ 16 ]   = { 'M', 'E', 'M', 'O', 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+	uint8_t invalid_data[ 16 ] = { 0x99, 0x00, 0x00, 0x00, 0xff, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+
+	libagdb_compressed_file_header_t *compressed_file_header = NULL;
+	libbfio_handle_t *file_io_handle                         = NULL;
+	libcerror_error_t *error                                 = NULL;
+	int result                                               = 0;
+
+	/* Initialize test
+	 */
+	result = libagdb_compressed_file_header_initialize(
+	          &compressed_file_header,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "compressed_file_header",
+	 compressed_file_header );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = agdb_test_open_file_io_handle(
+	          &file_io_handle,
+	          valid_data,
+	          16,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libagdb_compressed_file_header_read_file_io_handle(
+	          compressed_file_header,
+	          file_io_handle,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_EQUAL_UINT8(
+	 "compressed_file_header->file_type",
+	 compressed_file_header->file_type,
+	 (uint8_t) LIBAGDB_FILE_TYPE_COMPRESSED_VISTA );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libagdb_compressed_file_header_read_file_io_handle(
+	          NULL,
+	          file_io_handle,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_compressed_file_header_read_file_io_handle(
+	          compressed_file_header,
+	          NULL,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = agdb_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test data too small
+	 */
+	result = agdb_test_open_file_io_handle(
+	          &file_io_handle,
+	          valid_data,
+	          4,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libagdb_compressed_file_header_read_file_io_handle(
+	          compressed_file_header,
+	          file_io_handle,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = agdb_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test invalid header data
+	 */
+	result = agdb_test_open_file_io_handle(
+	          &file_io_handle,
+	          invalid_data,
+	          16,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libagdb_compressed_file_header_read_file_io_handle(
+	          compressed_file_header,
+	          file_io_handle,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = agdb_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Clean up
+	 */
+	result = libagdb_compressed_file_header_free(
+	          &compressed_file_header,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "compressed_file_header",
+	 compressed_file_header );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( compressed_file_header != NULL )
+	{
+		libagdb_compressed_file_header_free(
+		 &compressed_file_header,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBAGDB_DLL_IMPORT ) */
 
 /* The main program
@@ -299,9 +944,13 @@ int main(
 	 "libagdb_compressed_file_header_free",
 	 agdb_test_compressed_file_header_free );
 
-	/* TODO: add tests for libagdb_compressed_file_header_read_data */
+	AGDB_TEST_RUN(
+	 "libagdb_compressed_file_header_read_data",
+	 agdb_test_compressed_file_header_read_data );
 
-	/* TODO: add tests for libagdb_compressed_file_header_read_file_io_handle */
+	AGDB_TEST_RUN(
+	 "libagdb_compressed_file_header_read_file_io_handle",
+	 agdb_test_compressed_file_header_read_file_io_handle );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBAGDB_DLL_IMPORT ) */
 

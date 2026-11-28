@@ -1,6 +1,6 @@
 # Tests library functions and types.
 
-$LibraryTests = "compressed_block compressed_blocks_stream_data_handle compressed_file_header error file_information io_handle notify source_information volume_information"
+$LibraryTests = "compressed_block compressed_blocks_stream_data_handle compressed_file_header error file file_information io_handle notify source_information support volume_information"
 $LibraryTestsWithInput = "file support"
 $OptionSets = "" -split " "
 

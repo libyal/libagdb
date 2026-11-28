@@ -20,7 +20,9 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -592,6 +594,94 @@ int agdb_test_internal_volume_information_read_data(
 	libcerror_error_free(
 	 &error );
 
+	/* Test additional signatures and entry sizes (0x03: 72/96, 0x0e/0x0f: 56/72, unsupported)
+	 */
+	{
+		uint8_t extra_data[ 96 ];
+
+		memory_set(
+		 extra_data,
+		 0,
+		 96 );
+
+		io_handle->file_header_signature         = 0x00000003UL;
+		io_handle->volume_information_entry_size = 72;
+
+		result = libagdb_internal_volume_information_read_data(
+		          (libagdb_internal_volume_information_t *) volume_information,
+		          io_handle,
+		          extra_data,
+		          72,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		AGDB_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		io_handle->volume_information_entry_size = 96;
+
+		result = libagdb_internal_volume_information_read_data(
+		          (libagdb_internal_volume_information_t *) volume_information,
+		          io_handle,
+		          extra_data,
+		          96,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		AGDB_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		io_handle->file_header_signature         = 0x0000000fUL;
+		io_handle->volume_information_entry_size = 72;
+
+		result = libagdb_internal_volume_information_read_data(
+		          (libagdb_internal_volume_information_t *) volume_information,
+		          io_handle,
+		          extra_data,
+		          72,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		AGDB_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		io_handle->file_header_signature = 0x00000005UL;
+
+		result = libagdb_internal_volume_information_read_data(
+		          (libagdb_internal_volume_information_t *) volume_information,
+		          io_handle,
+		          extra_data,
+		          72,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		AGDB_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
 	/* Clean up
 	 */
 	result = libagdb_internal_volume_information_free(
@@ -988,6 +1078,339 @@ int agdb_test_internal_volume_information_read_file_io_handle(
 	 "error",
 	 error );
 
+	/* Test additional read_file_io_handle cases: 64-bit alignment padding, entry size errors, device path already set, truncated reads
+	 */
+	{
+		uint8_t extra_vol_data[ 128 ];
+
+		memory_set(
+		 extra_vol_data,
+		 0,
+		 128 );
+
+		/* 64-bit 72-byte volume header with 1-char device path (4 bytes -> 4 bytes alignment padding to 8) and 0 files
+		 */
+		extra_vol_data[ 56 ] = 1;
+		extra_vol_data[ 72 ] = 'A';
+
+		result = libagdb_volume_information_initialize(
+		          &volume_information,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = agdb_test_open_file_io_handle(
+		          &file_io_handle,
+		          extra_vol_data,
+		          128,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		io_handle->file_header_signature         = 0x0000000eUL;
+		io_handle->volume_information_entry_size = 72;
+
+		read_count = libagdb_internal_volume_information_read_file_io_handle(
+		              (libagdb_internal_volume_information_t *) volume_information,
+		              io_handle,
+		              data_stream,
+		              file_io_handle,
+		              0,
+		              0,
+		              &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT64(
+		 "read_count",
+		 read_count,
+		 (int64_t) 80 );
+
+		AGDB_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		/* Test device_path already set error
+		 */
+		read_count = libagdb_internal_volume_information_read_file_io_handle(
+		              (libagdb_internal_volume_information_t *) volume_information,
+		              io_handle,
+		              data_stream,
+		              file_io_handle,
+		              0,
+		              0,
+		              &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT64(
+		 "read_count",
+		 read_count,
+		 (int64_t) -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		result = libagdb_internal_volume_information_free(
+		          (libagdb_internal_volume_information_t **) &volume_information,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		/* Test entry_size 96 (sig 0x03) with 0 device path and 0 files
+		 */
+		{
+			uint8_t vol96_data[ 96 ];
+
+			memory_set(
+			 vol96_data,
+			 0,
+			 96 );
+
+			result = libagdb_volume_information_initialize(
+			          &volume_information,
+			          &error );
+
+			AGDB_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			result = agdb_test_close_file_io_handle(
+			          &file_io_handle,
+			          &error );
+
+			AGDB_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 0 );
+
+			result = agdb_test_open_file_io_handle(
+			          &file_io_handle,
+			          vol96_data,
+			          96,
+			          &error );
+
+			AGDB_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			io_handle->file_header_signature         = 0x00000003UL;
+			io_handle->volume_information_entry_size = 96;
+
+			read_count = libagdb_internal_volume_information_read_file_io_handle(
+			              (libagdb_internal_volume_information_t *) volume_information,
+			              io_handle,
+			              data_stream,
+			              file_io_handle,
+			              0,
+			              0,
+			              &error );
+
+			AGDB_TEST_ASSERT_EQUAL_INT64(
+			 "read_count",
+			 read_count,
+			 (int64_t) 96 );
+
+			AGDB_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			result = libagdb_internal_volume_information_free(
+			          (libagdb_internal_volume_information_t **) &volume_information,
+			          &error );
+
+			AGDB_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			result = agdb_test_close_file_io_handle(
+			          &file_io_handle,
+			          &error );
+
+			AGDB_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 0 );
+
+			result = agdb_test_open_file_io_handle(
+			          &file_io_handle,
+			          extra_vol_data,
+			          128,
+			          &error );
+
+			AGDB_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			io_handle->file_header_signature = 0x0000000eUL;
+		}
+		/* Test io_handle == NULL, entry_size == 0, > max, unsupported on fresh volume_information
+		 */
+		result = libagdb_volume_information_initialize(
+		          &volume_information,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		read_count = libagdb_internal_volume_information_read_file_io_handle(
+		              (libagdb_internal_volume_information_t *) volume_information,
+		              NULL,
+		              data_stream,
+		              file_io_handle,
+		              0,
+		              0,
+		              &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT64(
+		 "read_count",
+		 read_count,
+		 (int64_t) -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		io_handle->volume_information_entry_size = 0;
+
+		read_count = libagdb_internal_volume_information_read_file_io_handle(
+		              (libagdb_internal_volume_information_t *) volume_information,
+		              io_handle,
+		              data_stream,
+		              file_io_handle,
+		              0,
+		              0,
+		              &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT64(
+		 "read_count",
+		 read_count,
+		 (int64_t) -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		io_handle->volume_information_entry_size = (uint32_t) MEMORY_MAXIMUM_ALLOCATION_SIZE + 1;
+
+		read_count = libagdb_internal_volume_information_read_file_io_handle(
+		              (libagdb_internal_volume_information_t *) volume_information,
+		              io_handle,
+		              data_stream,
+		              file_io_handle,
+		              0,
+		              0,
+		              &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT64(
+		 "read_count",
+		 read_count,
+		 (int64_t) -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		io_handle->volume_information_entry_size = 60;
+
+		read_count = libagdb_internal_volume_information_read_file_io_handle(
+		              (libagdb_internal_volume_information_t *) volume_information,
+		              io_handle,
+		              data_stream,
+		              file_io_handle,
+		              0,
+		              0,
+		              &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT64(
+		 "read_count",
+		 read_count,
+		 (int64_t) -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		result = agdb_test_close_file_io_handle(
+		          &file_io_handle,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
+		/* Test truncated device path, truncated alignment padding, truncated file info
+		 */
+		io_handle->volume_information_entry_size = 72;
+
+		{
+			size_t trunc_sizes[ 3 ] = { 74, 76, 80 };
+			int idx                 = 0;
+
+			for( idx = 0;
+			     idx < 3;
+			     idx++ )
+			{
+				if( idx == 2 )
+				{
+					extra_vol_data[ 16 ] = 1;
+				}
+				result = agdb_test_open_file_io_handle(
+				          &file_io_handle,
+				          extra_vol_data,
+				          trunc_sizes[ idx ],
+				          &error );
+
+				AGDB_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				read_count = libagdb_internal_volume_information_read_file_io_handle(
+				              (libagdb_internal_volume_information_t *) volume_information,
+				              io_handle,
+				              data_stream,
+				              file_io_handle,
+				              0,
+				              0,
+				              &error );
+
+				AGDB_TEST_ASSERT_EQUAL_INT64(
+				 "read_count",
+				 read_count,
+				 (int64_t) -1 );
+
+				libcerror_error_free(
+				 &error );
+
+				result = agdb_test_close_file_io_handle(
+				          &file_io_handle,
+				          &error );
+
+				AGDB_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 0 );
+			}
+		}
+		result = libagdb_internal_volume_information_free(
+		          (libagdb_internal_volume_information_t **) &volume_information,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+
 	result = libfdata_stream_free(
 	          &data_stream,
 	          &error );
@@ -1021,6 +1444,476 @@ int agdb_test_internal_volume_information_read_file_io_handle(
 	AGDB_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( volume_information != NULL )
+	{
+		libagdb_internal_volume_information_free(
+		 (libagdb_internal_volume_information_t **) &volume_information,
+		 NULL );
+	}
+	if( data_stream != NULL )
+	{
+		libfdata_stream_free(
+		 &data_stream,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libagdb_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libagdb_internal_volume_information_read_device_path_data function
+ * Returns 1 if successful or 0 if not
+ */
+int agdb_test_internal_volume_information_read_device_path_data(
+     void )
+{
+	uint8_t path_data[ 8 ] = { 'A', 0x00, 'B', 0x00, 0x00, 0x00, 0x00, 0x00 };
+
+	libagdb_volume_information_t *volume_information = NULL;
+	libcerror_error_t *error                         = NULL;
+	int result                                       = 0;
+
+	/* Initialize test
+	 */
+	result = libagdb_volume_information_initialize(
+	          &volume_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test regular case: device_path_size == 0
+	 */
+	result = libagdb_internal_volume_information_read_device_path_data(
+	          (libagdb_internal_volume_information_t *) volume_information,
+	          path_data,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular case: device_path_size == 6
+	 */
+	( (libagdb_internal_volume_information_t *) volume_information )->device_path_size = 6;
+
+	result = libagdb_internal_volume_information_read_device_path_data(
+	          (libagdb_internal_volume_information_t *) volume_information,
+	          path_data,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case: device_path already set
+	 */
+	result = libagdb_internal_volume_information_read_device_path_data(
+	          (libagdb_internal_volume_information_t *) volume_information,
+	          path_data,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_internal_volume_information_free(
+	          (libagdb_internal_volume_information_t **) &volume_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libagdb_volume_information_initialize(
+	          &volume_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test error cases: NULL, data_size bounds, device_path_size > max
+	 */
+	result = libagdb_internal_volume_information_read_device_path_data(
+	          NULL,
+	          path_data,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_internal_volume_information_read_device_path_data(
+	          (libagdb_internal_volume_information_t *) volume_information,
+	          NULL,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	( (libagdb_internal_volume_information_t *) volume_information )->device_path_size = 16;
+
+	result = libagdb_internal_volume_information_read_device_path_data(
+	          (libagdb_internal_volume_information_t *) volume_information,
+	          path_data,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_internal_volume_information_read_device_path_data(
+	          (libagdb_internal_volume_information_t *) volume_information,
+	          path_data,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	( (libagdb_internal_volume_information_t *) volume_information )->device_path_size = (uint32_t) MEMORY_MAXIMUM_ALLOCATION_SIZE + 1;
+
+	result = libagdb_internal_volume_information_read_device_path_data(
+	          (libagdb_internal_volume_information_t *) volume_information,
+	          path_data,
+	          (size_t) MEMORY_MAXIMUM_ALLOCATION_SIZE + 1,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libagdb_internal_volume_information_free(
+	          (libagdb_internal_volume_information_t **) &volume_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( volume_information != NULL )
+	{
+		libagdb_internal_volume_information_free(
+		 (libagdb_internal_volume_information_t **) &volume_information,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libagdb_volume_information_get_file_information function
+ * Returns 1 if successful or 0 if not
+ */
+int agdb_test_volume_information_get_file_information(
+     void )
+{
+	libagdb_file_information_t *file_information     = NULL;
+	libagdb_io_handle_t *io_handle                   = NULL;
+	libagdb_volume_information_t *volume_information = NULL;
+	libbfio_handle_t *file_io_handle                 = NULL;
+	libcerror_error_t *error                         = NULL;
+	libfdata_stream_t *data_stream                   = NULL;
+	ssize64_t read_count                             = 0;
+	int element_index                                = 0;
+	int result                                       = 0;
+
+	/* Initialize test with volume containing 1 file
+	 */
+	result = libagdb_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	io_handle->file_header_signature                 = 0x0000000eUL;
+	io_handle->volume_information_entry_size         = 56;
+	io_handle->file_information_entry_size           = 52;
+	io_handle->file_information_sub_entry_type1_size = 16;
+	io_handle->file_information_sub_entry_type2_size = 20;
+
+	result = libfdata_stream_initialize(
+	          &data_stream,
+	          NULL,
+	          NULL,
+	          NULL,
+	          NULL,
+	          (ssize_t (*)(intptr_t *, intptr_t *, int, int, uint8_t *, size_t, uint32_t, uint8_t, libcerror_error_t **)) &agdb_test_volume_information_read_segment_data,
+	          NULL,
+	          (off64_t (*)(intptr_t *, intptr_t *, int, int, off64_t, libcerror_error_t **)) &agdb_test_volume_information_seek_segment_offset,
+	          0,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfdata_stream_append_segment(
+	          data_stream,
+	          &element_index,
+	          0,
+	          0,
+	          380,
+	          0,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libagdb_volume_information_initialize(
+	          &volume_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = agdb_test_open_file_io_handle(
+	          &file_io_handle,
+	          agdb_test_volume_information_data1,
+	          380,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	read_count = libagdb_internal_volume_information_read_file_io_handle(
+	              (libagdb_internal_volume_information_t *) volume_information,
+	              io_handle,
+	              data_stream,
+	              file_io_handle,
+	              0,
+	              0,
+	              &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT64(
+	 "read_count",
+	 read_count,
+	 (int64_t) 380 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular case
+	 */
+	result = libagdb_volume_information_get_file_information(
+	          volume_information,
+	          0,
+	          &file_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NOT_NULL(
+	 "file_information",
+	 file_information );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case: *file_information != NULL
+	 */
+	result = libagdb_volume_information_get_file_information(
+	          volume_information,
+	          0,
+	          &file_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_file_information_free(
+	          &file_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "file_information",
+	 file_information );
+
+	/* Test error cases: NULL volume_information, NULL file_information, invalid index
+	 */
+	result = libagdb_volume_information_get_file_information(
+	          NULL,
+	          0,
+	          &file_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_volume_information_get_file_information(
+	          volume_information,
+	          0,
+	          NULL,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_volume_information_get_file_information(
+	          volume_information,
+	          -1,
+	          &file_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = agdb_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libagdb_internal_volume_information_free(
+	          (libagdb_internal_volume_information_t **) &volume_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfdata_stream_free(
+	          &data_stream,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libagdb_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
 
 	return( 1 );
 
@@ -1732,6 +2625,10 @@ int main(
 	 agdb_test_internal_volume_information_read_data );
 
 	AGDB_TEST_RUN(
+	 "libagdb_internal_volume_information_read_device_path_data",
+	 agdb_test_internal_volume_information_read_device_path_data );
+
+	AGDB_TEST_RUN(
 	 "libagdb_internal_volume_information_read_file_io_handle",
 	 agdb_test_internal_volume_information_read_file_io_handle );
 
@@ -1847,7 +2744,9 @@ int main(
 	 agdb_test_volume_information_get_number_of_files,
 	 volume_information );
 
-	/* TODO: add tests for libagdb_volume_information_get_file_information */
+	AGDB_TEST_RUN(
+	 "libagdb_volume_information_get_file_information",
+	 agdb_test_volume_information_get_file_information );
 
 	/* Clean up
 	 */

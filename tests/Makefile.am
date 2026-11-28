@@ -29,11 +29,15 @@ check_AUTOTESTS = \
 
 check_PROGRAMS = \
 	agdb_test_compressed_block \
+	agdb_test_compressed_blocks_stream \
 	agdb_test_compressed_blocks_stream_data_handle \
 	agdb_test_compressed_file_header \
+	agdb_test_database_header \
 	agdb_test_error \
 	agdb_test_file \
+	agdb_test_file_header \
 	agdb_test_file_information \
+	agdb_test_hash \
 	agdb_test_io_handle \
 	agdb_test_notify \
 	agdb_test_source_information \
@@ -45,39 +49,137 @@ check_PROGRAMS = \
 
 agdb_test_compressed_block_SOURCES = \
 	agdb_test_compressed_block.c \
+	agdb_test_functions.c agdb_test_functions.h \
 	agdb_test_libagdb.h \
+	agdb_test_libbfio.h \
 	agdb_test_libcerror.h \
+	agdb_test_libfcache.h \
+	agdb_test_libfdata.h \
 	agdb_test_macros.h \
 	agdb_test_memory.c agdb_test_memory.h \
 	agdb_test_unused.h
 
 agdb_test_compressed_block_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBFCACHE_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libagdb/libagdb.la \
-	@LIBCERROR_LIBADD@
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
+
+agdb_test_compressed_blocks_stream_SOURCES = \
+	agdb_test_compressed_blocks_stream.c \
+	agdb_test_functions.c agdb_test_functions.h \
+	agdb_test_libagdb.h \
+	agdb_test_libbfio.h \
+	agdb_test_libcerror.h \
+	agdb_test_libfcache.h \
+	agdb_test_libfdata.h \
+	agdb_test_macros.h \
+	agdb_test_memory.c agdb_test_memory.h \
+	agdb_test_unused.h
+
+agdb_test_compressed_blocks_stream_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBFCACHE_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libagdb/libagdb.la \
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
 
 agdb_test_compressed_blocks_stream_data_handle_SOURCES = \
 	agdb_test_compressed_blocks_stream_data_handle.c \
+	agdb_test_functions.c agdb_test_functions.h \
 	agdb_test_libagdb.h \
+	agdb_test_libbfio.h \
 	agdb_test_libcerror.h \
+	agdb_test_libfcache.h \
+	agdb_test_libfdata.h \
 	agdb_test_macros.h \
 	agdb_test_memory.c agdb_test_memory.h \
 	agdb_test_unused.h
 
 agdb_test_compressed_blocks_stream_data_handle_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBFCACHE_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libagdb/libagdb.la \
-	@LIBCERROR_LIBADD@
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
 
 agdb_test_compressed_file_header_SOURCES = \
 	agdb_test_compressed_file_header.c \
+	agdb_test_functions.c agdb_test_functions.h \
 	agdb_test_libagdb.h \
+	agdb_test_libbfio.h \
 	agdb_test_libcerror.h \
 	agdb_test_macros.h \
 	agdb_test_memory.c agdb_test_memory.h \
 	agdb_test_unused.h
 
 agdb_test_compressed_file_header_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libagdb/libagdb.la \
-	@LIBCERROR_LIBADD@
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
+
+agdb_test_database_header_SOURCES = \
+	agdb_test_database_header.c \
+	agdb_test_functions.c agdb_test_functions.h \
+	agdb_test_libagdb.h \
+	agdb_test_libbfio.h \
+	agdb_test_libcerror.h \
+	agdb_test_libfdata.h \
+	agdb_test_macros.h \
+	agdb_test_memory.c agdb_test_memory.h \
+	agdb_test_unused.h
+
+agdb_test_database_header_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libagdb/libagdb.la \
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
 
 agdb_test_error_SOURCES = \
 	agdb_test_error.c \
@@ -116,6 +218,32 @@ agdb_test_file_LDADD = \
 	@LIBCERROR_LIBADD@ \
 	@PTHREAD_LIBADD@
 
+agdb_test_file_header_SOURCES = \
+	agdb_test_file_header.c \
+	agdb_test_functions.c agdb_test_functions.h \
+	agdb_test_libagdb.h \
+	agdb_test_libbfio.h \
+	agdb_test_libcerror.h \
+	agdb_test_libfdata.h \
+	agdb_test_macros.h \
+	agdb_test_memory.c agdb_test_memory.h \
+	agdb_test_unused.h
+
+agdb_test_file_header_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libagdb/libagdb.la \
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
+
 agdb_test_file_information_SOURCES = \
 	agdb_test_file_information.c \
 	agdb_test_functions.c agdb_test_functions.h \
@@ -140,17 +268,42 @@ agdb_test_file_information_LDADD = \
 	../libagdb/libagdb.la \
 	@LIBCERROR_LIBADD@
 
-agdb_test_io_handle_SOURCES = \
-	agdb_test_io_handle.c \
+agdb_test_hash_SOURCES = \
+	agdb_test_hash.c \
 	agdb_test_libagdb.h \
 	agdb_test_libcerror.h \
+	agdb_test_macros.h \
+	agdb_test_unused.h
+
+agdb_test_hash_LDADD = \
+	../libagdb/libagdb.la \
+	@LIBCERROR_LIBADD@
+
+agdb_test_io_handle_SOURCES = \
+	agdb_test_functions.c agdb_test_functions.h \
+	agdb_test_io_handle.c \
+	agdb_test_libagdb.h \
+	agdb_test_libbfio.h \
+	agdb_test_libcerror.h \
+	agdb_test_libfdata.h \
 	agdb_test_macros.h \
 	agdb_test_memory.c agdb_test_memory.h \
 	agdb_test_unused.h
 
 agdb_test_io_handle_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libagdb/libagdb.la \
-	@LIBCERROR_LIBADD@
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
 
 agdb_test_notify_SOURCES = \
 	agdb_test_libagdb.h \
@@ -165,16 +318,30 @@ agdb_test_notify_LDADD = \
 	@LIBCERROR_LIBADD@
 
 agdb_test_source_information_SOURCES = \
+	agdb_test_functions.c agdb_test_functions.h \
 	agdb_test_libagdb.h \
+	agdb_test_libbfio.h \
 	agdb_test_libcerror.h \
+	agdb_test_libfdata.h \
 	agdb_test_macros.h \
 	agdb_test_memory.c agdb_test_memory.h \
 	agdb_test_source_information.c \
 	agdb_test_unused.h
 
 agdb_test_source_information_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libagdb/libagdb.la \
-	@LIBCERROR_LIBADD@
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
 
 agdb_test_support_SOURCES = \
 	agdb_test_functions.c agdb_test_functions.h \

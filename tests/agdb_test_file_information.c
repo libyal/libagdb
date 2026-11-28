@@ -20,7 +20,9 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -612,6 +614,93 @@ int agdb_test_internal_file_information_read_data(
 	libcerror_error_free(
 	 &error );
 
+	/* Test additional signature, entry size, and bitness combinations
+	 */
+	{
+		uint8_t extra_data[ 112 ];
+		uint32_t sig_03_sizes[ 5 ]     = { 48, 72, 56, 80, 112 };
+		uint8_t sig_03_bits[ 5 ]       = { 32, 32, 64, 64, 64 };
+		uint32_t sig_0e_sizes[ 6 ]     = { 36, 52, 72, 64, 88, 112 };
+		uint8_t sig_0e_bits[ 6 ]       = { 32, 32, 32, 64, 64, 64 };
+		int combo_index                = 0;
+
+		memory_set(
+		 extra_data,
+		 0,
+		 112 );
+
+		io_handle->file_header_signature = 0x00000003UL;
+
+		for( combo_index = 0;
+		     combo_index < 5;
+		     combo_index++ )
+		{
+			io_handle->file_information_entry_size = sig_03_sizes[ combo_index ];
+
+			result = libagdb_internal_file_information_read_data(
+			          (libagdb_internal_file_information_t *) file_information,
+			          io_handle,
+			          extra_data,
+			          sig_03_sizes[ combo_index ],
+			          sig_03_bits[ combo_index ],
+			          &error );
+
+			AGDB_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			AGDB_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+		}
+		io_handle->file_header_signature = 0x0000000fUL;
+		io_handle->file_information_entry_size = 72;
+
+		result = libagdb_internal_file_information_read_data(
+		          (libagdb_internal_file_information_t *) file_information,
+		          io_handle,
+		          extra_data,
+		          72,
+		          32,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		AGDB_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		io_handle->file_header_signature = 0x0000000eUL;
+
+		for( combo_index = 0;
+		     combo_index < 6;
+		     combo_index++ )
+		{
+			io_handle->file_information_entry_size = sig_0e_sizes[ combo_index ];
+
+			result = libagdb_internal_file_information_read_data(
+			          (libagdb_internal_file_information_t *) file_information,
+			          io_handle,
+			          extra_data,
+			          sig_0e_sizes[ combo_index ],
+			          sig_0e_bits[ combo_index ],
+			          &error );
+
+			AGDB_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			AGDB_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+		}
+	}
+
 	/* Clean up
 	 */
 	result = libagdb_internal_file_information_free(
@@ -1008,6 +1097,376 @@ int agdb_test_internal_file_information_read_file_io_handle(
 	 "error",
 	 error );
 
+	/* Test additional read_file_io_handle cases:
+	 * 64-bit alignment padding, sub-entry type 2 (0x20 flag), sig 0x03/0x0f/unsupported,
+	 * path already set, entry size bounds, unsupported sub-entry sizes, truncated reads
+	 */
+	{
+		uint8_t extra_file_data[ 256 ];
+
+		memory_set(
+		 extra_file_data,
+		 0,
+		 256 );
+
+		/* 64-bit sig 0x0e entry size 64:
+		 * number_of_entries = 2 at offset 16
+		 * path_number_of_characters = (1 << 2) = 4 at offset 48 -> path_size = 4 bytes -> 4 bytes align padding to 8
+		 * sub-entry 0 at offset 72: byte[4] = 0x20 -> type 2 (20 bytes)
+		 * sub-entry 1 at offset 92: byte[4] = 0x00 -> type 1 (16 bytes)
+		 * total = 64 + 4 + 4 + 20 + 16 = 108 bytes
+		 */
+		byte_stream_copy_from_uint32_little_endian(
+		 &( extra_file_data[ 16 ] ),
+		 2 );
+		byte_stream_copy_from_uint32_little_endian(
+		 &( extra_file_data[ 48 ] ),
+		 4 );
+		extra_file_data[ 64 ] = 'X';
+		extra_file_data[ 72 + 4 ] = 0x20;
+
+		io_handle->file_header_signature                 = 0x0000000eUL;
+		io_handle->file_information_entry_size           = 64;
+		io_handle->file_information_sub_entry_type1_size = 16;
+		io_handle->file_information_sub_entry_type2_size = 20;
+
+		result = libagdb_file_information_initialize(
+		          &file_information,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = agdb_test_open_file_io_handle(
+		          &file_io_handle,
+		          extra_file_data,
+		          256,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		read_count = libagdb_internal_file_information_read_file_io_handle(
+		              (libagdb_internal_file_information_t *) file_information,
+		              io_handle,
+		              data_stream,
+		              file_io_handle,
+		              0,
+		              0,
+		              &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT64(
+		 "read_count",
+		 read_count,
+		 (int64_t) 108 );
+
+		AGDB_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		/* Test path already set error
+		 */
+		read_count = libagdb_internal_file_information_read_file_io_handle(
+		              (libagdb_internal_file_information_t *) file_information,
+		              io_handle,
+		              data_stream,
+		              file_io_handle,
+		              0,
+		              0,
+		              &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT64(
+		 "read_count",
+		 read_count,
+		 (int64_t) -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		result = libagdb_internal_file_information_free(
+		          (libagdb_internal_file_information_t **) &file_information,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		/* Test all valid signature/entry_size combinations with 0 path and 0 entries
+		 */
+		memory_set(
+		 extra_file_data,
+		 0,
+		 112 );
+
+		{
+			uint32_t sigs[ 13 ]  = {
+				0x00000003UL, 0x00000003UL, 0x00000003UL, 0x00000003UL, 0x00000003UL,
+				0x0000000eUL, 0x0000000eUL, 0x0000000eUL, 0x0000000eUL, 0x0000000eUL, 0x0000000eUL,
+				0x0000000fUL, 0x0000000fUL };
+			uint32_t sizes[ 13 ] = {
+				48, 56, 72, 80, 112,
+				36, 52, 64, 72, 88, 112,
+				72, 112 };
+			int idx              = 0;
+
+			for( idx = 0;
+			     idx < 13;
+			     idx++ )
+			{
+				result = libagdb_file_information_initialize(
+				          &file_information,
+				          &error );
+
+				AGDB_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				io_handle->file_header_signature       = sigs[ idx ];
+				io_handle->file_information_entry_size = sizes[ idx ];
+
+				read_count = libagdb_internal_file_information_read_file_io_handle(
+				              (libagdb_internal_file_information_t *) file_information,
+				              io_handle,
+				              data_stream,
+				              file_io_handle,
+				              0,
+				              0,
+				              &error );
+
+				AGDB_TEST_ASSERT_EQUAL_INT64(
+				 "read_count",
+				 read_count,
+				 (int64_t) sizes[ idx ] );
+
+				AGDB_TEST_ASSERT_IS_NULL(
+				 "error",
+				 error );
+
+				result = libagdb_internal_file_information_free(
+				          (libagdb_internal_file_information_t **) &file_information,
+				          &error );
+
+				AGDB_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+			}
+		}
+		/* Test error cases on fresh file_information: io_handle == NULL, entry_size 0, > max, unsupported signature/size, unsupported sub-entry sizes
+		 */
+		result = libagdb_file_information_initialize(
+		          &file_information,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		read_count = libagdb_internal_file_information_read_file_io_handle(
+		              (libagdb_internal_file_information_t *) file_information,
+		              NULL,
+		              data_stream,
+		              file_io_handle,
+		              0,
+		              0,
+		              &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT64(
+		 "read_count",
+		 read_count,
+		 (int64_t) -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		io_handle->file_information_entry_size = 0;
+
+		read_count = libagdb_internal_file_information_read_file_io_handle(
+		              (libagdb_internal_file_information_t *) file_information,
+		              io_handle,
+		              data_stream,
+		              file_io_handle,
+		              0,
+		              0,
+		              &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT64(
+		 "read_count",
+		 read_count,
+		 (int64_t) -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		io_handle->file_information_entry_size = (uint32_t) MEMORY_MAXIMUM_ALLOCATION_SIZE + 1;
+
+		read_count = libagdb_internal_file_information_read_file_io_handle(
+		              (libagdb_internal_file_information_t *) file_information,
+		              io_handle,
+		              data_stream,
+		              file_io_handle,
+		              0,
+		              0,
+		              &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT64(
+		 "read_count",
+		 read_count,
+		 (int64_t) -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		io_handle->file_header_signature       = 0x00000005UL;
+		io_handle->file_information_entry_size = 64;
+
+		read_count = libagdb_internal_file_information_read_file_io_handle(
+		              (libagdb_internal_file_information_t *) file_information,
+		              io_handle,
+		              data_stream,
+		              file_io_handle,
+		              0,
+		              0,
+		              &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT64(
+		 "read_count",
+		 read_count,
+		 (int64_t) -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		/* Unsupported sub_entry_type1_size and sub_entry_type2_size
+		 */
+		byte_stream_copy_from_uint32_little_endian(
+		 &( extra_file_data[ 16 ] ),
+		 1 );
+		io_handle->file_header_signature                 = 0x0000000eUL;
+		io_handle->file_information_entry_size           = 64;
+		io_handle->file_information_sub_entry_type1_size = 8;
+		io_handle->file_information_sub_entry_type2_size = 20;
+
+		read_count = libagdb_internal_file_information_read_file_io_handle(
+		              (libagdb_internal_file_information_t *) file_information,
+		              io_handle,
+		              data_stream,
+		              file_io_handle,
+		              0,
+		              0,
+		              &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT64(
+		 "read_count",
+		 read_count,
+		 (int64_t) -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		io_handle->file_information_sub_entry_type1_size = 16;
+		io_handle->file_information_sub_entry_type2_size = 8;
+
+		read_count = libagdb_internal_file_information_read_file_io_handle(
+		              (libagdb_internal_file_information_t *) file_information,
+		              io_handle,
+		              data_stream,
+		              file_io_handle,
+		              0,
+		              0,
+		              &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT64(
+		 "read_count",
+		 read_count,
+		 (int64_t) -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		result = agdb_test_close_file_io_handle(
+		          &file_io_handle,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
+		/* Test truncated path, truncated padding, truncated sub-entry (first 8 bytes and remaining bytes)
+		 */
+		byte_stream_copy_from_uint32_little_endian(
+		 &( extra_file_data[ 16 ] ),
+		 1 );
+		byte_stream_copy_from_uint32_little_endian(
+		 &( extra_file_data[ 48 ] ),
+		 4 );
+		io_handle->file_information_sub_entry_type1_size = 16;
+		io_handle->file_information_sub_entry_type2_size = 20;
+
+		{
+			size_t trunc_sizes[ 4 ] = { 66, 68, 76, 84 };
+			int idx                 = 0;
+
+			for( idx = 0;
+			     idx < 4;
+			     idx++ )
+			{
+				result = agdb_test_open_file_io_handle(
+				          &file_io_handle,
+				          extra_file_data,
+				          trunc_sizes[ idx ],
+				          &error );
+
+				AGDB_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				read_count = libagdb_internal_file_information_read_file_io_handle(
+				              (libagdb_internal_file_information_t *) file_information,
+				              io_handle,
+				              data_stream,
+				              file_io_handle,
+				              0,
+				              0,
+				              &error );
+
+				AGDB_TEST_ASSERT_EQUAL_INT64(
+				 "read_count",
+				 read_count,
+				 (int64_t) -1 );
+
+				libcerror_error_free(
+				 &error );
+
+				result = agdb_test_close_file_io_handle(
+				          &file_io_handle,
+				          &error );
+
+				AGDB_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 0 );
+			}
+		}
+		result = libagdb_internal_file_information_free(
+		          (libagdb_internal_file_information_t **) &file_information,
+		          &error );
+
+		AGDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+
 	result = libfdata_stream_free(
 	          &data_stream,
 	          &error );
@@ -1072,6 +1531,207 @@ on_error:
 	{
 		libagdb_io_handle_free(
 		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libagdb_internal_file_information_read_path_data function
+ * Returns 1 if successful or 0 if not
+ */
+int agdb_test_internal_file_information_read_path_data(
+     void )
+{
+	uint8_t path_data[ 8 ] = { 'A', 0x00, 'B', 0x00, 0x00, 0x00, 0x00, 0x00 };
+
+	libagdb_file_information_t *file_information = NULL;
+	libcerror_error_t *error                     = NULL;
+	int result                                   = 0;
+
+	/* Initialize test
+	 */
+	result = libagdb_file_information_initialize(
+	          &file_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test regular case: path_size == 0
+	 */
+	result = libagdb_internal_file_information_read_path_data(
+	          (libagdb_internal_file_information_t *) file_information,
+	          path_data,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular case: path_size == 6
+	 */
+	( (libagdb_internal_file_information_t *) file_information )->path_size = 6;
+
+	result = libagdb_internal_file_information_read_path_data(
+	          (libagdb_internal_file_information_t *) file_information,
+	          path_data,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case: path already set
+	 */
+	result = libagdb_internal_file_information_read_path_data(
+	          (libagdb_internal_file_information_t *) file_information,
+	          path_data,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_internal_file_information_free(
+	          (libagdb_internal_file_information_t **) &file_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libagdb_file_information_initialize(
+	          &file_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test error cases: NULL file_information, NULL data, data_size bounds, path_size > max
+	 */
+	result = libagdb_internal_file_information_read_path_data(
+	          NULL,
+	          path_data,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_internal_file_information_read_path_data(
+	          (libagdb_internal_file_information_t *) file_information,
+	          NULL,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	( (libagdb_internal_file_information_t *) file_information )->path_size = 16;
+
+	result = libagdb_internal_file_information_read_path_data(
+	          (libagdb_internal_file_information_t *) file_information,
+	          path_data,
+	          8,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libagdb_internal_file_information_read_path_data(
+	          (libagdb_internal_file_information_t *) file_information,
+	          path_data,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	( (libagdb_internal_file_information_t *) file_information )->path_size = (uint32_t) MEMORY_MAXIMUM_ALLOCATION_SIZE + 1;
+
+	result = libagdb_internal_file_information_read_path_data(
+	          (libagdb_internal_file_information_t *) file_information,
+	          path_data,
+	          (size_t) MEMORY_MAXIMUM_ALLOCATION_SIZE + 1,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libagdb_internal_file_information_free(
+	          (libagdb_internal_file_information_t **) &file_information,
+	          &error );
+
+	AGDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	AGDB_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_information != NULL )
+	{
+		libagdb_internal_file_information_free(
+		 (libagdb_internal_file_information_t **) &file_information,
 		 NULL );
 	}
 	return( 0 );
@@ -1516,6 +2176,10 @@ int main(
 	AGDB_TEST_RUN(
 	 "libagdb_internal_file_information_read_data",
 	 agdb_test_internal_file_information_read_data );
+
+	AGDB_TEST_RUN(
+	 "libagdb_internal_file_information_read_path_data",
+	 agdb_test_internal_file_information_read_path_data );
 
 	AGDB_TEST_RUN(
 	 "libagdb_internal_file_information_read_file_io_handle",
