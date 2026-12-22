@@ -64,7 +64,7 @@ int agdb_test_compressed_blocks_stream_initialize(
 	libcerror_error_t *error                   = NULL;
 	libfcache_cache_t *compressed_blocks_cache = NULL;
 	libfdata_list_t *compressed_blocks_list    = NULL;
-	libfdata_stream_t *compressed_blocks_stream = NULL;
+	libfdata_stream_t *compressed_blocks_stream= NULL;
 	ssize_t read_count                         = 0;
 	int element_index                          = 0;
 	int result                                 = 0;

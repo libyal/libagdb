@@ -33,6 +33,7 @@ check_PROGRAMS = \
 	agdb_test_compressed_blocks_stream_data_handle \
 	agdb_test_compressed_file_header \
 	agdb_test_database_header \
+	agdb_test_debug \
 	agdb_test_error \
 	agdb_test_file \
 	agdb_test_file_header \
@@ -42,6 +43,7 @@ check_PROGRAMS = \
 	agdb_test_notify \
 	agdb_test_source_information \
 	agdb_test_support \
+	agdb_test_tools_getopt \
 	agdb_test_tools_info_handle \
 	agdb_test_tools_output \
 	agdb_test_tools_signal \
@@ -181,6 +183,22 @@ agdb_test_database_header_LDADD = \
 	@LIBCERROR_LIBADD@ \
 	@PTHREAD_LIBADD@
 
+agdb_test_debug_SOURCES = \
+	agdb_test_debug.c \
+	agdb_test_functions.c agdb_test_functions.h \
+	agdb_test_libbfio.h \
+	agdb_test_libcerror.h \
+	agdb_test_macros.h \
+	agdb_test_unused.h
+
+agdb_test_debug_LDADD = \
+	@LIBUNA_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	../libagdb/libagdb.la \
+	@LIBBFIO_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	@LIBCERROR_LIBADD@
+
 agdb_test_error_SOURCES = \
 	agdb_test_error.c \
 	agdb_test_libagdb.h \
@@ -247,8 +265,8 @@ agdb_test_file_header_LDADD = \
 agdb_test_file_information_SOURCES = \
 	agdb_test_file_information.c \
 	agdb_test_functions.c agdb_test_functions.h \
-	agdb_test_libbfio.h \
 	agdb_test_libagdb.h \
+	agdb_test_libbfio.h \
 	agdb_test_libcerror.h \
 	agdb_test_libfdata.h \
 	agdb_test_macros.h \
@@ -369,10 +387,27 @@ agdb_test_support_LDADD = \
 	../libagdb/libagdb.la \
 	@LIBCERROR_LIBADD@
 
+agdb_test_tools_getopt_SOURCES = \
+	../agdbtools/agdbtools_getopt.c ../agdbtools/agdbtools_getopt.h \
+	agdb_test_libcerror.h \
+	agdb_test_macros.h \
+	agdb_test_memory.c agdb_test_memory.h \
+	agdb_test_tools_getopt.c \
+	agdb_test_unused.h
+
+agdb_test_tools_getopt_LDADD = \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCERROR_LIBADD@
+
 agdb_test_tools_info_handle_SOURCES = \
 	../agdbtools/agdbinput.c ../agdbtools/agdbinput.h \
 	../agdbtools/info_handle.c ../agdbtools/info_handle.h \
+	agdb_test_functions.c agdb_test_functions.h \
+	agdb_test_getopt.c agdb_test_getopt.h \
+	agdb_test_libagdb.h \
 	agdb_test_libcerror.h \
+	agdb_test_libclocale.h \
+	agdb_test_libuna.h \
 	agdb_test_macros.h \
 	agdb_test_memory.c agdb_test_memory.h \
 	agdb_test_tools_info_handle.c \
@@ -381,6 +416,10 @@ agdb_test_tools_info_handle_SOURCES = \
 agdb_test_tools_info_handle_LDADD = \
 	@LIBFDATETIME_LIBADD@ \
 	@LIBCLOCALE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libagdb/libagdb.la \
 	@LIBCERROR_LIBADD@
 
@@ -409,8 +448,8 @@ agdb_test_tools_signal_LDADD = \
 
 agdb_test_volume_information_SOURCES = \
 	agdb_test_functions.c agdb_test_functions.h \
-	agdb_test_libbfio.h \
 	agdb_test_libagdb.h \
+	agdb_test_libbfio.h \
 	agdb_test_libcerror.h \
 	agdb_test_libfdata.h \
 	agdb_test_macros.h \
@@ -503,6 +542,9 @@ CLEANFILES = \
 	$(check_AUTOTESTS) \
 	*.exe \
 	*.tmp \
+	agdb_test_tools_getopt.log \
+	agdb_test_tools_info_handle.log \
+	agdb_test_tools_output.log \
 	notify_stream.log \
 	test_inputs_*.at
 

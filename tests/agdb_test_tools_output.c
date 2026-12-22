@@ -72,6 +72,120 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the agdbtools_output_copyright_fprint function
+ * Returns 1 if successful or 0 if not
+ */
+int agdb_test_tools_output_copyright_fprint(
+     void )
+{
+	FILE *stream = NULL;
+
+	/* Test invocation of function only
+	 */
+	stream = file_stream_open(
+	          "agdb_test_tools_output.log",
+	          FILE_STREAM_OPEN_WRITE );
+
+	if( stream == NULL )
+	{
+		return( 0 );
+	}
+	agdbtools_output_copyright_fprint(
+	 stream );
+
+	/* Test invocation with a NULL stream
+	 */
+	agdbtools_output_copyright_fprint(
+	 NULL );
+
+	if( file_stream_close(
+	     stream ) != 0 )
+	{
+		return( 0 );
+	}
+	return( 1 );
+}
+
+/* Tests the agdbtools_output_version_fprint function
+ * Returns 1 if successful or 0 if not
+ */
+int agdb_test_tools_output_version_fprint(
+     void )
+{
+	FILE *stream = NULL;
+
+	/* Test invocation of function only
+	 */
+	stream = file_stream_open(
+	          "agdb_test_tools_output.log",
+	          FILE_STREAM_OPEN_WRITE );
+
+	if( stream == NULL )
+	{
+		return( 0 );
+	}
+	agdbtools_output_version_fprint(
+	 stream,
+	 "agdbinfo" );
+
+	/* Test invocation with NULL arguments
+	 */
+	agdbtools_output_version_fprint(
+	 NULL,
+	 "agdbinfo" );
+
+	agdbtools_output_version_fprint(
+	 stream,
+	 NULL );
+
+	if( file_stream_close(
+	     stream ) != 0 )
+	{
+		return( 0 );
+	}
+	return( 1 );
+}
+
+/* Tests the agdbtools_output_version_detailed_fprint function
+ * Returns 1 if successful or 0 if not
+ */
+int agdb_test_tools_output_version_detailed_fprint(
+     void )
+{
+	FILE *stream = NULL;
+
+	/* Test invocation of function only
+	 */
+	stream = file_stream_open(
+	          "agdb_test_tools_output.log",
+	          FILE_STREAM_OPEN_WRITE );
+
+	if( stream == NULL )
+	{
+		return( 0 );
+	}
+	agdbtools_output_version_detailed_fprint(
+	 stream,
+	 "agdbinfo" );
+
+	/* Test invocation with NULL arguments
+	 */
+	agdbtools_output_version_detailed_fprint(
+	 NULL,
+	 "agdbinfo" );
+
+	agdbtools_output_version_detailed_fprint(
+	 stream,
+	 NULL );
+
+	if( file_stream_close(
+	     stream ) != 0 )
+	{
+		return( 0 );
+	}
+	return( 1 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -91,11 +205,17 @@ int main(
 	 "agdbtools_output_initialize",
 	 agdb_test_tools_output_initialize )
 
-	/* TODO add tests for agdbtools_output_copyright_fprint */
+	AGDB_TEST_RUN(
+	 "agdbtools_output_copyright_fprint",
+	 agdb_test_tools_output_copyright_fprint )
 
-	/* TODO add tests for agdbtools_output_version_fprint */
+	AGDB_TEST_RUN(
+	 "agdbtools_output_version_fprint",
+	 agdb_test_tools_output_version_fprint )
 
-	/* TODO add tests for agdbtools_output_version_detailed_fprint */
+	AGDB_TEST_RUN(
+	 "agdbtools_output_version_detailed_fprint",
+	 agdb_test_tools_output_version_detailed_fprint )
 
 	return( EXIT_SUCCESS );
 

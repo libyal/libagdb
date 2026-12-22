@@ -25,8 +25,8 @@
 #include <types.h>
 
 #include "libagdb_database_header.h"
-#include "libagdb_file_header.h"
 #include "libagdb_definitions.h"
+#include "libagdb_file_header.h"
 #include "libagdb_io_handle.h"
 #include "libagdb_libbfio.h"
 #include "libagdb_libcerror.h"

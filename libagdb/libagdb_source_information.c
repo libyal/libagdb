@@ -26,8 +26,8 @@
 
 #include "libagdb_debug.h"
 #include "libagdb_definitions.h"
-#include "libagdb_io_handle.h"
 #include "libagdb_hash.h"
+#include "libagdb_io_handle.h"
 #include "libagdb_libbfio.h"
 #include "libagdb_libcerror.h"
 #include "libagdb_libcnotify.h"

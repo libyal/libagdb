@@ -58,6 +58,9 @@ int agdb_test_close_file_io_handle(
      libbfio_handle_t **file_io_handle,
      libcerror_error_t **error );
 
+void agdb_test_file_build_uncompressed_data(
+      uint8_t *buffer );
+
 #if defined( __cplusplus )
 }
 #endif

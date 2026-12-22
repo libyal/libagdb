@@ -28,9 +28,9 @@
 #include <wide_string.h>
 
 #include "agdbinput.h"
+#include "agdbtools_libagdb.h"
 #include "agdbtools_libcerror.h"
 #include "agdbtools_libfdatetime.h"
-#include "agdbtools_libagdb.h"
 #include "info_handle.h"
 
 #define INFO_HANDLE_NOTIFY_STREAM	stdout
@@ -300,7 +300,7 @@ int info_handle_open_input(
 }
 
 /* Closes the input
- * Returns the 0 if successful or -1 on error
+ * Returns 0 if successful or -1 on error
  */
 int info_handle_close_input(
      info_handle_t *info_handle,
