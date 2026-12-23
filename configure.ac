@@ -2,7 +2,7 @@ AC_PREREQ([2.71])
 
 AC_INIT(
   [libagdb],
-  [20261221],
+  [20261223],
   [https://github.com/libyal/libagdb/issues])
 
 AC_CONFIG_SRCDIR(

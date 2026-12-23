@@ -542,9 +542,7 @@ CLEANFILES = \
 	$(check_AUTOTESTS) \
 	*.exe \
 	*.tmp \
-	agdb_test_tools_getopt.log \
-	agdb_test_tools_info_handle.log \
-	agdb_test_tools_output.log \
+	agdb_test_tools_*.log \
 	notify_stream.log \
 	test_inputs_*.at
 

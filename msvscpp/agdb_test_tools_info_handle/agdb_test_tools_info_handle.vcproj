@@ -184,6 +184,14 @@
 				>
 			</File>
 			<File
+				RelativePath="..\..\tests\agdb_test_functions.c"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\agdb_test_getopt.c"
+				>
+			</File>
+			<File
 				RelativePath="..\..\tests\agdb_test_memory.c"
 				>
 			</File>
@@ -206,7 +214,27 @@
 				>
 			</File>
 			<File
+				RelativePath="..\..\tests\agdb_test_functions.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\agdb_test_getopt.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\agdb_test_libagdb.h"
+				>
+			</File>
+			<File
 				RelativePath="..\..\tests\agdb_test_libcerror.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\agdb_test_libclocale.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\agdb_test_libuna.h"
 				>
 			</File>
 			<File

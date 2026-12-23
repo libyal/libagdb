@@ -4,6 +4,7 @@ MSVSCPP_FILES = \
 	agdb_test_compressed_blocks_stream_data_handle/agdb_test_compressed_blocks_stream_data_handle.vcproj \
 	agdb_test_compressed_file_header/agdb_test_compressed_file_header.vcproj \
 	agdb_test_database_header/agdb_test_database_header.vcproj \
+	agdb_test_debug/agdb_test_debug.vcproj \
 	agdb_test_error/agdb_test_error.vcproj \
 	agdb_test_file/agdb_test_file.vcproj \
 	agdb_test_file_header/agdb_test_file_header.vcproj \
@@ -13,6 +14,7 @@ MSVSCPP_FILES = \
 	agdb_test_notify/agdb_test_notify.vcproj \
 	agdb_test_source_information/agdb_test_source_information.vcproj \
 	agdb_test_support/agdb_test_support.vcproj \
+	agdb_test_tools_getopt/agdb_test_tools_getopt.vcproj \
 	agdb_test_tools_info_handle/agdb_test_tools_info_handle.vcproj \
 	agdb_test_tools_output/agdb_test_tools_output.vcproj \
 	agdb_test_tools_signal/agdb_test_tools_signal.vcproj \
